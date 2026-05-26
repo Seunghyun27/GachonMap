@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>가천대 길잡이 - 네이버지도</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=Black+Han+Sans&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg:#0d1117; --surface:#161b22; --surface2:#21262d; --border:rgba(255,255,255,.08); --accent:#58a6ff; --accent2:#3fb950; --warn:#f78166; --text:#e6edf3; --muted:#8b949e; --card-radius:12px; }
+    body { background:var(--bg); color:var(--text); font-family:'Nanum Gothic',sans-serif; min-height:100vh; }
+    header { padding:2rem 1.5rem 1.5rem; border-bottom:1px solid var(--border); background:linear-gradient(180deg,rgba(88,166,255,.06) 0%,transparent 100%); text-align:center; }
+    .logo-badge { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.12em; color:var(--accent); background:rgba(88,166,255,.1); border:1px solid rgba(88,166,255,.25); border-radius:20px; padding:4px 14px; margin-bottom:1rem; text-transform:uppercase; }
+    h1 { font-family:'Black Han Sans',sans-serif; font-size:clamp(1.6rem,5vw,2.4rem); line-height:1.2; margin-bottom:.5rem; }
+    h1 span { color:var(--accent); }
+    .sub { font-size:13px; color:var(--muted); }
+    main { max-width:900px; margin:0 auto; padding:1.5rem 1rem 3rem; }
+    .selector-section,.result-card,.legend,.map-section { background:var(--surface); border:1px solid var(--border); border-radius:var(--card-radius); margin-bottom:1.25rem; }
+    .selector-section { padding:1.5rem; }
+    .selector-label,.legend-title,.map-title { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+    .selector-label { margin-bottom:.75rem; }
+    .sel-row { display:grid; grid-template-columns:1fr 44px 1fr; gap:10px; align-items:center; }
+    .sel-wrap { position:relative; }
+    .sel-wrap::after { content:'▾'; position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:12px; pointer-events:none; }
+    select { width:100%; appearance:none; background:var(--surface2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:.65rem 2rem .65rem .9rem; font-family:'Nanum Gothic',sans-serif; font-size:14px; font-weight:700; cursor:pointer; outline:none; }
+    select:focus { border-color:var(--accent); }
+    .swap-btn { width:44px; height:44px; background:var(--surface2); border:1px solid var(--border); border-radius:50%; color:var(--muted); font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center; margin:0 auto; }
+    .swap-btn:hover { border-color:var(--accent); color:var(--accent); }
+    .result-card { padding:1.25rem 1.5rem; display:none; }
+    .result-card.show { display:block; }
+    .route-header { font-size:13px; color:var(--muted); margin-bottom:1rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .route-header strong { color:var(--text); font-size:15px; }
+    .badge { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:2px 8px; border-radius:20px; }
+    .badge-walk { background:rgba(63,185,80,.15); color:var(--accent2); border:1px solid rgba(63,185,80,.3); }
+    .badge-hill { background:rgba(247,129,102,.15); color:var(--warn); border:1px solid rgba(247,129,102,.3); display:none; }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:1rem; }
+    .metric { background:var(--surface2); border-radius:8px; padding:1rem 1.1rem; }
+    .metric-label { font-size:11px; color:var(--muted); margin-bottom:4px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+    .metric-value { font-family:'Black Han Sans',sans-serif; font-size:2rem; color:var(--accent); line-height:1; }
+    .metric-unit { font-family:'Nanum Gothic',sans-serif; font-size:14px; color:var(--muted); font-weight:400; }
+    .tip-box { font-size:12px; color:var(--muted); background:rgba(88,166,255,.05); border:1px solid rgba(88,166,255,.15); border-radius:8px; padding:.75rem 1rem; line-height:1.7; }
+    .tip-box::before { content:'💡 '; }
+    .map-section { overflow:hidden; }
+    .map-title { padding:.75rem 1rem; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; }
+    .map-title span { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent2); }
+    #map { width:100%; height:420px; background:var(--surface2); }
+    .legend { padding:1.25rem 1.5rem; }
+    .legend-title { margin-bottom:1rem; }
+    .legend-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+    .legend-item { display:flex; align-items:flex-start; gap:8px; font-size:12px; }
+    .legend-dot { width:10px; height:10px; border-radius:50%; margin-top:2px; flex-shrink:0; }
+    .legend-name { color:var(--text); font-weight:700; }
+    .legend-desc { color:var(--muted); font-size:11px; }
+    .same-warn { font-size:13px; color:var(--muted); text-align:center; padding:1rem; display:none; }
+    footer { text-align:center; padding:1.5rem; font-size:11px; color:var(--muted); border-top:1px solid var(--border); }
+    @media(max-width:480px){ .sel-row{grid-template-columns:1fr}.swap-btn{transform:rotate(90deg)} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo-badge">가천대학교 · 글로벌캠퍼스</div>
+    <h1>가천대 <span>길잡이</span></h1>
+    <p class="sub">네이버지도 기반 캠퍼스 건물 간 경로를 안내합니다</p>
+  </header>
+
+  <main>
+    <div class="selector-section">
+      <div class="selector-label">출발지 · 도착지 선택</div>
+      <div class="sel-row">
+        <div class="sel-wrap"><select id="from"></select></div>
+        <button class="swap-btn" id="swapBtn" title="출발·도착 바꾸기">⇄</button>
+        <div class="sel-wrap"><select id="to"></select></div>
+      </div>
+    </div>
+
+    <div class="same-warn" id="sameWarn">출발지와 도착지가 같습니다.</div>
+    <div class="result-card" id="resultCard">
+      <div class="route-header">
+        <strong id="routeText"></strong>
+        <span class="badge badge-walk">도보</span>
+        <span class="badge badge-hill" id="hillBadge">⛰ 언덕 구간</span>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">예상 소요 시간</div><div class="metric-value"><span id="timeVal">—</span><span class="metric-unit"> 분</span></div></div>
+        <div class="metric"><div class="metric-label">예상 거리</div><div class="metric-value"><span id="distVal">—</span><span class="metric-unit"> m</span></div></div>
+      </div>
+      <div class="tip-box" id="tipText"></div>
+    </div>
+
+    <div class="map-section">
+      <div class="map-title"><span></span> 캠퍼스 경로 지도 (네이버지도)</div>
+      <div id="map"></div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-title">건물 목록</div>
+      <div class="legend-grid" id="legendGrid"></div>
+    </div>
+  </main>
+
+  <footer>가천대학교 글로벌캠퍼스 · 경기도 성남시 수정구 성남대로 1342<br>경로 및 시간은 캠퍼스 좌표 기반 추정값입니다.</footer>
+
+  <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpClientId=jarzty60tv"></script>
+  <script>
+    const BUILDINGS = [
+      { id:'vision', name:'비전타워', lat:37.449594, lng:127.127125, color:'#58a6ff', desc:'가천대역 직결 · 학생식당 · 법과대' },
+      { id:'global', name:'글로벌센터', lat:37.451768, lng:127.127392, color:'#a371f7', desc:'영어강의 · G-LAC' },
+      { id:'semi', name:'반도체대학', lat:37.450913, lng:127.127472, color:'#f47067', desc:'화공·반도체 강의' },
+      { id:'bio_nano_u', name:'바이오나노대학', lat:37.452552, lng:127.129012, color:'#56d364', desc:'바이오나노 강의동' },
+      { id:'bio_res', name:'바이오나노연구원', lat:37.449830, lng:127.128088, color:'#79c0ff', desc:'연구 시설' },
+      { id:'eng2', name:'공과대학2', lat:37.449317, lng:127.128412, color:'#8b949e', desc:'공학 강의동' },
+      { id:'gachon', name:'가천관', lat:37.450457, lng:127.129803, color:'#3fb950', desc:'대학본부 · 지하2~지상12층' },
+      { id:'lifelong', name:'평생교육원', lat:37.452698, lng:127.129922, color:'#8b949e', desc:'평생교육 · 행정지원실' },
+      { id:'edu_grad', name:'교육대학원', lat:37.451889, lng:127.131717, color:'#d2a8ff', desc:'대학원 강의동' },
+      { id:'lib', name:'중앙도서관', lat:37.452236, lng:127.132838, color:'#f78166', desc:'헐떡고개 위 · 10~15분 소요' },
+      { id:'student', name:'학생회관', lat:37.453159, lng:127.134447, color:'#e3b341', desc:'학생 편의시설' },
+      { id:'ai', name:'AI관', lat:37.455218, lng:127.133906, color:'#ffa657', desc:'IT·AI 강의' },
+      { id:'dorm1', name:'제1학생생활관', lat:37.456415, lng:127.135176, color:'#79c0ff', desc:'기숙사' },
+    ];
+
+    const HILL_UPPER = new Set(['lib', 'student', 'ai', 'dorm1']);
+    const HUBS = {
+      lower: { lat:37.450100, lng:127.128950 },
+      middle: { lat:37.451500, lng:127.131000 },
+      upper: { lat:37.452900, lng:127.133350 }
+    };
+    const TIPS = {
+      'global_vision':'비전타워와 글로벌센터는 캠퍼스 하단에서 이동하는 구간이에요.',
+      'semi_vision':'비전타워와 반도체대학은 가까운 편이라 이동이 편합니다.',
+      'gachon_vision':'가천관~비전타워는 자주 이동하는 구간입니다.',
+      'gachon_lib':'가천관에서 중앙도서관은 경사가 있는 구간이에요. 여유 있게 이동하세요.',
+      'ai_gachon':'AI관에서 가천관은 캠퍼스 상단에서 내려오는 구간입니다.',
+      'ai_vision':'AI관에서 비전타워는 캠퍼스를 길게 가로지르는 구간이에요.',
+      'ai_dorm1':'AI관과 제1학생생활관은 상단 구역에 가까이 위치해 있어요.',
+      'lib_student':'중앙도서관과 학생회관은 캠퍼스 상단부에 가까이 있습니다.',
+      'dorm1_vision':'기숙사에서 비전타워까지는 긴 구간이라 이동 시간을 넉넉히 잡는 게 좋아요.'
+    };
+
+    let map, polyline;
+    const markers = new Map();
+    const fromSel = document.getElementById('from');
+    const toSel = document.getElementById('to');
+
+    function getKey(a,b){ return [a,b].sort().join('_'); }
+    function isUpper(id){ return HILL_UPPER.has(id); }
+    function isHill(a,b){ return isUpper(a) !== isUpper(b); }
+    function latlng(b){ return new naver.maps.LatLng(b.lat,b.lng); }
+
+    function makeIcon(color, selected=false){
+      const size = selected ? 34 : 24;
+      const html = `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:${selected?4:3}px solid white;box-shadow:0 2px 8px rgba(0,0,0,.35);"></div>`;
+      return { content: html, size: new naver.maps.Size(size,size), anchor: new naver.maps.Point(size/2,size/2) };
+    }
+
+    function init(){
+      BUILDINGS.forEach(b=>{
+        [fromSel,toSel].forEach(sel=>{
+          const opt=document.createElement('option'); opt.value=b.id; opt.textContent=b.name; sel.appendChild(opt);
+        });
+      });
+      toSel.value = 'gachon';
+
+      map = new naver.maps.Map('map', {
+        center: new naver.maps.LatLng(37.4520,127.1310),
+        zoom: 16,
+        minZoom: 14,
+        zoomControl: true,
+        zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT }
+      });
+
+      BUILDINGS.forEach(b=>{
+        const marker = new naver.maps.Marker({ position: latlng(b), map, title:b.name, icon: makeIcon(b.color) });
+        const info = new naver.maps.InfoWindow({ content:`<div style="padding:7px 10px;font-size:12px;white-space:nowrap;font-weight:700">${b.name}</div>` });
+        naver.maps.Event.addListener(marker,'click',()=>info.open(map,marker));
+        markers.set(b.id, marker);
+      });
+
+      const grid=document.getElementById('legendGrid');
+      BUILDINGS.forEach(b=>{
+        const item=document.createElement('div');
+        item.className='legend-item';
+        item.innerHTML=`<span class="legend-dot" style="background:${b.color}"></span><div><div class="legend-name">${b.name}</div><div class="legend-desc">${b.desc}</div></div>`;
+        grid.appendChild(item);
+      });
+
+      document.getElementById('swapBtn').addEventListener('click',()=>{ const t=fromSel.value; fromSel.value=toSel.value; toSel.value=t; update(); });
+      fromSel.addEventListener('change',update); toSel.addEventListener('change',update);
+      update();
+    }
+
+    function buildCampusPath(fromB,toB){
+      const path = [latlng(fromB)];
+      const fromUpper = isUpper(fromB.id);
+      const toUpper = isUpper(toB.id);
+      const fromLower = !fromUpper;
+      const toLower = !toUpper;
+
+      if (fromLower && toLower) {
+        path.push(new naver.maps.LatLng((fromB.lat+toB.lat)/2, (fromB.lng+toB.lng)/2));
+      } else if (fromUpper && toUpper) {
+        path.push(HUBS.upper);
+      } else {
+        if (fromLower) { path.push(HUBS.lower, HUBS.middle, HUBS.upper); }
+        else { path.push(HUBS.upper, HUBS.middle, HUBS.lower); }
+      }
+      path.push(latlng(toB));
+      return path;
+    }
+
+    function drawRoute(fromB,toB){
+      if(polyline) polyline.setMap(null);
+      const path = buildCampusPath(fromB,toB);
+      polyline = new naver.maps.Polyline({ map, path, strokeColor:'#58a6ff', strokeWeight:5, strokeOpacity:.9, strokeStyle:'solid' });
+      const bounds = new naver.maps.LatLngBounds();
+      path.forEach(p=>bounds.extend(p));
+      map.fitBounds(bounds, { top:60, right:60, bottom:60, left:60 });
+      return path;
+    }
+
+    function distanceOfPath(path){
+      const R=6371000; let total=0;
+      for(let i=1;i<path.length;i++){
+        const a=path[i-1], b=path[i];
+        const lat1=a.lat()*Math.PI/180, lat2=b.lat()*Math.PI/180;
+        const dLat=(b.lat()-a.lat())*Math.PI/180, dLng=(b.lng()-a.lng())*Math.PI/180;
+        const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
+        total += 2*R*Math.asin(Math.sqrt(h));
+      }
+      return Math.round(total*1.18/10)*10;
+    }
+
+    function updateMetrics(meters,minutes,fromB,toB){
+      document.getElementById('distVal').textContent = meters;
+      document.getElementById('timeVal').textContent = minutes;
+      document.getElementById('hillBadge').style.display = isHill(fromB.id,toB.id) ? 'inline-block' : 'none';
+      const key=getKey(fromB.id,toB.id);
+      document.getElementById('tipText').textContent = TIPS[key] || (isHill(fromB.id,toB.id) ? '경사가 있는 캠퍼스 구간이 포함되어 있어요. 여유 있게 이동하세요!' : '캠퍼스 내부 좌표를 기준으로 표시한 예상 경로입니다.');
+    }
+
+    function update(){
+      const fromId=fromSel.value, toId=toSel.value;
+      const card=document.getElementById('resultCard'), warn=document.getElementById('sameWarn');
+      if(fromId===toId){ card.classList.remove('show'); warn.style.display='block'; return; }
+      warn.style.display='none';
+      const fromB=BUILDINGS.find(b=>b.id===fromId), toB=BUILDINGS.find(b=>b.id===toId);
+      document.getElementById('routeText').textContent = `${fromB.name} → ${toB.name}`;
+      markers.forEach((marker,id)=>{ const b=BUILDINGS.find(x=>x.id===id); marker.setIcon(makeIcon(b.color, id===fromId || id===toId)); marker.setZIndex(id===fromId || id===toId ? 100 : 1); });
+      const path=drawRoute(fromB,toB);
+      const meters=distanceOfPath(path);
+      updateMetrics(meters, Math.max(1,Math.round(meters/75)), fromB, toB);
+      card.classList.add('show');
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
